@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>InnoVortex — AI Parametric Income Shield</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#04080f;
+  --bg2:#080e18;
+  --card:#0b1220;
+  --card2:#0f1828;
+  --border:#162035;
+  --border2:#1e2d45;
+  --accent:#00f0a0;
+  --accent-dim:rgba(0,240,160,0.12);
+  --blue:#2d9cff;
+  --blue-dim:rgba(45,156,255,0.12);
+  --warn:#ff6b35;
+  --warn-dim:rgba(255,107,53,0.12);
+  --gold:#ffd700;
+  --text:#ddeeff;
+  --muted:#4a6a8a;
+  --muted2:#2a4a6a;
+  --rain:#4da6ff;
+  --rain-dim:rgba(77,166,255,0.1);
+  --r:14px;
+}
+
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+.screen{display:none;min-height:100vh;animation:fadeIn 0.4s ease}
+.screen.active{display:flex;flex-direction:column}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 28px;
+  border-bottom:1px solid var(--border);
+  background:rgba(4,8,15,0.95);
+  backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:100;
+}
+.logo{font-size:20px;font-weight:900;letter-spacing:-0.5px}
+.logo em{color:var(--accent);font-style:normal}
+.nav-tabs{display:flex;gap:4px}
+.nav-tab{
+  padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600;
+  cursor:pointer;border:none;background:transparent;color:var(--muted);
+  transition:all 0.2s;
+}
+.nav-tab:hover{color:var(--text);background:var(--card)}
+.nav-tab.active{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(0,240,160,0.2)}
+.nav-live{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  display:flex;align-items:center;gap:6px;color:var(--accent);
+}
+.blink{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+
+#rain-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity 1.5s}
+#rain-canvas.raining{opacity:1}
+
+.content{position:relative;z-index:1;flex:1;padding:28px;max-width:1080px;margin:0 auto;width:100%}
+
+.hero{
+  text-align:center;padding:60px 20px 40px;
+  background:radial-gradient(ellipse 60% 40% at 50% 0%, rgba(0,240,160,0.07) 0%, transparent 70%);
+}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  background:var(--accent-dim);border:1px solid rgba(0,240,160,0.2);
+  color:var(--accent);padding:6px 16px;border-radius:100px;margin-bottom:20px;
+}
+.hero h1{font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.1;margin-bottom:16px;letter-spacing:-1px}
+.hero h1 span{color:var(--accent)}
+.hero p{font-size:16px;color:var(--muted);max-width:520px;margin:0 auto 32px;line-height:1.6}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn-primary{
+  padding:14px 28px;border-radius:10px;border:none;
+  background:linear-gradient(135deg,var(--accent),#00c880);
+  color:#000;font-family:'Outfit',sans-serif;font-size:15px;font-weight:800;
+  cursor:pointer;transition:all 0.2s;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,240,160,0.3)}
+.btn-secondary{
+  padding:14px 28px;border-radius:10px;
+  background:transparent;border:1.5px solid var(--border2);
+  color:var(--text);font-family:'Outfit',sans-serif;font-size:15px;font-weight:600;
+  cursor:pointer;transition:all 0.2s;
+}
+.btn-secondary:hover{border-color:var(--blue);color:var(--blue)}
+
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+.stat{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:18px 20px;
+}
+.stat .s-val{font-size:28px;font-weight:900;line-height:1;margin-bottom:4px}
+.stat .s-lbl{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+.stat .s-sub{font-size:12px;color:var(--muted);margin-top:6px}
+.green{color:var(--accent)} .blue{color:var(--blue)} .orange{color:var(--warn)} .gold{color:var(--gold)}
+
+.worker-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:22px 24px;display:flex;align-items:center;gap:18px;margin-bottom:22px;
+}
+.avatar{
+  width:54px;height:54px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,#0d2540,#1a4a7a);
+  border:2px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+}
+.winfo h3{font-size:17px;font-weight:800;margin-bottom:3px}
+.winfo p{font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.wpremium{
+  margin-left:auto;text-align:center;
+  background:var(--blue-dim);border:1px solid rgba(45,156,255,0.2);
+  border-radius:10px;padding:10px 18px;
+}
+.wpremium .wp-amt{font-size:22px;font-weight:900;color:var(--blue)}
+.wpremium .wp-lbl{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+
+.sec-lbl{
+  font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;
+  letter-spacing:2px;color:var(--muted);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.sec-lbl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.trigger-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:22px}
+.trig{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px 18px;display:flex;align-items:center;gap:14px;
+  transition:all 0.4s;
+}
+.trig.fired{
+  border-color:var(--rain);background:var(--rain-dim);
+  box-shadow:0 0 24px rgba(77,166,255,0.12);
+}
+.trig-icon{font-size:26px;flex-shrink:0}
+.trig-info .t-name{font-size:13px;font-weight:700;margin-bottom:3px}
+.trig-info .t-val{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.trig-badge{
+  margin-left:auto;font-size:10px;font-family:'JetBrains Mono',monospace;
+  padding:4px 10px;border-radius:6px;background:rgba(255,255,255,0.04);
+  color:var(--muted);border:1px solid var(--border);white-space:nowrap;
+  transition:all 0.4s;
+}
+.trig.fired .trig-badge{background:rgba(77,166,255,0.15);color:var(--rain);border-color:rgba(77,166,255,0.3)}
+
+.sim-btn{
+  width:100%;padding:18px;border:none;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),var(--blue));
+  color:#000;font-family:'Outfit',sans-serif;font-size:16px;font-weight:900;
+  cursor:pointer;letter-spacing:0.3px;transition:all 0.2s;margin-bottom:22px;
+  position:relative;overflow:hidden;
+}
+.sim-btn::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,0.1) 50%,transparent 70%);
+  transform:translateX(-100%);transition:transform 0.5s;
+}
+.sim-btn:hover::after{transform:translateX(100%)}
+.sim-btn:hover{box-shadow:0 8px 30px rgba(0,240,160,0.25)}
+.sim-btn:disabled{opacity:0.5;cursor:not-allowed}
+
+.log-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:22px}
+.log-header{
+  padding:12px 18px;border-bottom:1px solid var(--border);
+  font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);
+  display:flex;align-items:center;gap:8px;
+}
+.log-header .lh-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:blink 2s infinite}
+.log-body{padding:14px;min-height:160px;max-height:280px;overflow-y:auto}
+.log-body::-webkit-scrollbar{width:4px}
+.log-body::-webkit-scrollbar-track{background:transparent}
+.log-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.log-entry{
+  display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);
+  opacity:0;transform:translateY(6px);
+  animation:logIn 0.35s ease forwards;
+}
+.log-entry:last-child{border-bottom:none}
+@keyframes logIn{to{opacity:1;transform:translateY(0)}}
+.log-t{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);min-width:72px;padding-top:2px}
+.log-ic{font-size:14px;min-width:18px}
+.log-m{font-size:13px;line-height:1.5;flex:1}
+.log-m b{color:var(--accent)}
+.log-m .hl{color:var(--blue);font-family:'JetBrains Mono',monospace;font-size:12px}
+.log-m .ok{color:var(--accent)}
+.log-m .warn{color:var(--warn)}
+
+.payout-wrap{display:none;margin-bottom:22px}
+.payout-wrap.show{display:block;animation:popUp 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards}
+@keyframes popUp{from{transform:scale(0.85);opacity:0}to{transform:scale(1);opacity:1}}
+.payout-card{
+  background:linear-gradient(135deg,rgba(0,240,160,0.06),rgba(45,156,255,0.06));
+  border:1.5px solid var(--accent);border-radius:16px;padding:28px;text-align:center;
+}
+.p-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:8px}
+.p-amount{font-size:64px;font-weight:900;color:var(--accent);line-height:1;margin-bottom:6px}
+.p-name{font-size:16px;font-weight:600;margin-bottom:4px}
+.p-time{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)}
+.p-time span{color:var(--accent);font-weight:700}
+.wa-notif{
+  margin-top:16px;background:#0a1f10;border:1px solid #1a3a20;
+  border-radius:12px;padding:16px 20px;text-align:left;
+}
+.wa-from{font-size:11px;color:#4caf50;font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+.wa-body{font-size:14px;line-height:1.7;color:var(--text)}
+
+.fraud-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.fraud-card{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:16px;text-align:center;
+}
+.fc-icon{font-size:24px;margin-bottom:8px}
+.fc-name{font-size:12px;font-weight:700;margin-bottom:4px}
+.fc-val{font-size:11px;color:var(--accent);font-family:'JetBrains Mono',monospace}
+.fc-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+.onboard{max-width:480px;margin:40px auto}
+.onboard-card{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;
+}
+.oc-header{
+  padding:20px 24px;border-bottom:1px solid var(--border);
+  background:linear-gradient(135deg,var(--card),var(--card2));
+}
+.oc-step{font-size:11px;color:var(--accent);font-family:'JetBrains Mono',monospace;margin-bottom:6px}
+.oc-title{font-size:20px;font-weight:800}
+.oc-body{padding:24px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+.field input,.field select{
+  width:100%;padding:12px 14px;border-radius:8px;
+  background:var(--bg2);border:1.5px solid var(--border2);
+  color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;
+  outline:none;transition:border-color 0.2s;
+}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.field select option{background:var(--bg2)}
+.ai-result{
+  background:var(--accent-dim);border:1.5px solid rgba(0,240,160,0.25);
+  border-radius:10px;padding:16px;margin-bottom:18px;display:none;
+}
+.ai-result.show{display:block;animation:fadeIn 0.4s ease}
+.air-title{font-size:12px;color:var(--accent);font-family:'JetBrains Mono',monospace;margin-bottom:10px}
+.air-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.air-row span{font-size:13px;color:var(--muted)}
+.air-row strong{font-size:14px;font-weight:700;color:var(--text)}
+
+.about-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+.about-card{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;
+}
+.about-card h3{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.about-card p,.about-card li{font-size:13px;color:var(--muted);line-height:1.7}
+.about-card ul{padding-left:16px}
+.trigger-table{width:100%;border-collapse:collapse;font-size:13px}
+.trigger-table th{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)}
+.trigger-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+.trigger-table tr:last-child td{border-bottom:none}
+
+.progress-bar{
+  height:3px;background:var(--border);border-radius:2px;margin-bottom:18px;overflow:hidden;
+}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--blue));border-radius:2px;width:0;transition:width 0.5s ease}
+
+@media(max-width:640px){
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .trigger-grid{grid-template-columns:1fr}
+  .fraud-grid{grid-template-columns:repeat(2,1fr)}
+  .about-grid{grid-template-columns:1fr}
+  nav .nav-tabs{display:none}
+  .content{padding:16px}
+  .hero{padding:30px 16px 20px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="rain-canvas"></canvas>
+
+<nav>
+  <div class="logo">Inno<em>Vortex</em></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showScreen('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showScreen('onboard')">Enroll</button>
+    <button class="nav-tab" onclick="showScreen('about')">How It Works</button>
+  </div>
+  <div class="nav-live"><div class="blink"></div>LIVE MONITORING</div>
+</nav>
+
+<div class="screen active" id="screen-dashboard">
+<div class="content">
+
+  <div class="worker-card">
+    <div class="avatar">🚴</div>
+    <div class="winfo">
+      <h3>Raju Sharma</h3>
+      <p>Swiggy Delivery · Hyderabad Zone 4 · Plan: ACTIVE ✓</p>
+    </div>
+    <div class="wpremium">
+      <div class="wp-amt">₹40</div>
+      <div class="wp-lbl">/ week</div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="s-val green">₹1,600</div><div class="s-lbl">Weekly Coverage</div><div class="s-sub">Active this week</div></div>
+    <div class="stat"><div class="s-val blue">₹1,100</div><div class="s-lbl">Daily Baseline</div><div class="s-sub">90-day avg</div></div>
+    <div class="stat"><div class="s-val green">0.02</div><div class="s-lbl">Fraud Score</div><div class="s-sub">Very low risk</div></div>
+    <div class="stat"><div class="s-val gold">3</div><div class="s-lbl">Payouts Received</div><div class="s-sub">This month</div></div>
+  </div>
+
+  <div class="sec-lbl">Live Trigger Monitoring</div>
+  <div class="trigger-grid">
+    <div class="trig" id="t-rain">
+      <div class="trig-icon">🌧️</div>
+      <div class="trig-info">
+        <div class="t-name">Rainfall — Zone 4</div>
+        <div class="t-val" id="tv-rain">8 mm/hr · Normal</div>
+      </div>
+      <div class="trig-badge" id="tb-rain">WATCHING</div>
+    </div>
+    <div class="trig" id="t-heat">
+      <div class="trig-icon">🌡️</div>
+      <div class="trig-info">
+        <div class="t-name">Temperature</div>
+        <div class="t-val">38°C · Threshold: 43°C</div>
+      </div>
+      <div class="trig-badge">WATCHING</div>
+    </div>
+    <div class="trig" id="t-aqi">
+      <div class="trig-icon">🌫️</div>
+      <div class="trig-info">
+        <div class="t-name">AQI — Hyderabad</div>
+        <div class="t-val">142 · Threshold: 300</div>
+      </div>
+      <div class="trig-badge">WATCHING</div>
+    </div>
+    <div class="trig" id="t-consensus">
+      <div class="trig-icon">👥</div>
+      <div class="trig-info">
+        <div class="t-name">Worker Consensus</div>
+        <div class="t-val" id="tv-consensus">0 / 3 required</div>
+      </div>
+      <div class="trig-badge" id="tb-consensus">WAITING</div>
+    </div>
+  </div>
+
+  <button class="sim-btn" id="simBtn" onclick="runSimulation()">
+    ⚡ SIMULATE: Heavy Rain Event → Watch Live Auto-Payout
+  </button>
+
+  <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+
+  <div class="sec-lbl">System Event Log</div>
+  <div class="log-wrap">
+    <div class="log-header"><div class="lh-dot"></div>REAL-TIME PROCESSING ENGINE · All APIs Connected</div>
+    <div class="log-body" id="logBody">
+      <div class="log-entry"><div class="log-t">08:00:00</div><div class="log-ic">🟢</div><div class="log-m"><b>System online.</b> Monitoring Zone 4, Hyderabad. IMD · OpenWeather · CPCB all active.</div></div>
+      <div class="log-entry"><div class="log-t">08:00:01</div><div class="log-ic">🧠</div><div class="log-m"><b>Earnings DNA loaded</b> for Raju Sharma. Baseline: <span class="hl">₹1,100/day</span> · Rain pattern: <span class="hl">₹280/day</span></div></div>
+      <div class="log-entry"><div class="log-t">08:00:02</div><div class="log-ic">🔒</div><div class="log-m">Fraud detection engine ready. 5-layer Multi-Signal Truth Engine armed.</div></div>
+    </div>
+  </div>
+
+  <div class="payout-wrap" id="payoutWrap">
+    <div class="payout-card">
+      <div class="p-label">PAYOUT TRIGGERED ✓ — AUTO-PROCESSED</div>
+      <div class="p-amount">₹800</div>
+      <div class="p-name">Credited to Raju Sharma · HDFC UPI ****4821</div>
+      <div class="p-time">Processing time: <span>47 seconds</span> · No claim filed · No form needed</div>
+      <div class="wa-notif">
+        <div class="wa-from">📱 WhatsApp · InnoVortex → Raju Sharma · Just now</div>
+        <div class="wa-body">☔ <strong>Heavy rain detected in your area (Zone 4).</strong><br><br>₹800 has been automatically credited to your UPI account. 🎉<br><br>Stay safe, Raju bhai! Your income is protected. 🙏<br><br><span style="color:var(--muted);font-size:11px">InnoVortex AI Insurance · Zero claim needed · Auto-payout active</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-lbl">Fraud Protection — Multi-Signal Truth Engine</div>
+  <div class="fraud-grid">
+    <div class="fraud-card"><div class="fc-icon">👥</div><div class="fc-name">Consensus Check</div><div class="fc-val">3+ workers, 2km</div><div class="fc-sub">Zone-level proof</div></div>
+    <div class="fraud-card"><div class="fc-icon">📡</div><div class="fc-name">Sensor Validation</div><div class="fc-val">GPS + Accel</div><div class="fc-sub">Physical context</div></div>
+    <div class="fraud-card"><div class="fc-icon">🧠</div><div class="fc-name">Earnings DNA</div><div class="fc-val">90-day pattern</div><div class="fc-sub">Behavioral AI</div></div>
+    <div class="fraud-card"><div class="fc-icon">📱</div><div class="fc-name">App Activity</div><div class="fc-val">Platform check</div><div class="fc-sub">Was worker online?</div></div>
+    <div class="fraud-card"><div class="fc-icon">🕐</div><div class="fc-name">Temporal Pattern</div><div class="fc-val">Mass spike detect</div><div class="fc-sub">Collusion guard</div></div>
+    <div class="fraud-card"><div class="fc-icon">🔒</div><div class="fc-name">Accuracy</div><div class="fc-val">&gt; 95%</div><div class="fc-sub">Fraud detected</div></div>
+  </div>
+
+  <div style="text-align:center;padding:40px 0 20px;border-top:1px solid var(--border);margin-top:28px">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);margin-bottom:8px">INNOVORTEX · AI PARAMETRIC INCOME SHIELD</div>
+    <div style="font-size:15px;color:var(--muted);font-style:italic">"Insurance should not be claimed. It should just work."</div>
+  </div>
+
+</div>
+</div>
+
+<div class="screen" id="screen-onboard">
+<div class="content">
+  <div class="onboard">
+    <div style="text-align:center;margin-bottom:28px">
+      <div class="hero-tag">⚡ Enroll in 3 Minutes</div>
+      <h2 style="font-size:26px;font-weight:900;margin-top:12px">Get Your Income Shield</h2>
+      <p style="color:var(--muted);margin-top:8px;font-size:14px">AI calculates your personal risk score instantly</p>
+    </div>
+    <div class="onboard-card">
+      <div class="oc-header">
+        <div class="oc-step">STEP 1 OF 2 — WORKER PROFILE</div>
+        <div class="oc-title">Tell us about yourself</div>
+      </div>
+      <div class="oc-body">
+        <div class="field">
+          <label>Your Name</label>
+          <input type="text" id="f-name" placeholder="e.g. Raju Sharma" oninput="calcPremium()"/>
+        </div>
+        <div class="field">
+          <label>City</label>
+          <select id="f-city" onchange="calcPremium()">
+            <option value="">Select city...</option>
+            <option value="high">Hyderabad</option>
+            <option value="high">Mumbai</option>
+            <option value="high">Chennai</option>
+            <option value="med">Bangalore</option>
+            <option value="med">Pune</option>
+            <option value="low">Mysuru</option>
+            <option value="low">Coimbatore</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Job Type</label>
+          <select id="f-job" onchange="calcPremium()">
+            <option value="">Select type...</option>
+            <option value="delivery">Delivery Partner (Swiggy/Zomato)</option>
+            <option value="auto">Auto / Cab Driver</option>
+            <option value="daily">Daily Wage Worker</option>
+            <option value="vendor">Street Vendor</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Average Daily Income (₹)</label>
+          <input type="number" id="f-income" placeholder="e.g. 1100" oninput="calcPremium()" min="200" max="5000"/>
+        </div>
+
+        <div class="ai-result" id="aiResult">
+          <div class="air-title">🤖 AI RISK ANALYSIS COMPLETE</div>
+          <div class="air-row"><span>Weekly Premium</span><strong id="r-prem">—</strong></div>
+          <div class="air-row"><span>Weekly Coverage</span><strong id="r-cov" style="color:var(--accent)">—</strong></div>
+          <div class="air-row"><span>Risk Zone</span><strong id="r-zone">—</strong></div>
+          <div class="air-row"><span>Coverage Ratio</span><strong id="r-ratio" style="color:var(--blue)">—</strong></div>
+        </div>
+
+        <button class="btn-primary" style="width:100%;margin-top:4px" onclick="enroll()">
+          Pay Premium via UPI & Get Covered →
+        </button>
+        <p style="text-align:center;font-size:12px;color:var(--muted);margin-top:12px">
+          Instant activation · WhatsApp notifications · Cancel anytime
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="screen" id="screen-about">
+<div class="content">
+
+  <div style="margin-bottom:28px">
+    <div class="hero-tag">📖 How InnoVortex Works</div>
+    <h2 style="font-size:28px;font-weight:900;margin-top:14px;margin-bottom:8px">From rain to payout in 47 seconds</h2>
+    <p style="color:var(--muted);font-size:14px">No claim. No form. No waiting. Just automatic protection.</p>
+  </div>
+
+  <div class="about-grid">
+    <div class="about-card">
+      <h3>🎯 The Problem</h3>
+      <ul>
+        <li>50M+ gig workers in India</li>
+        <li>Lose ₹15,000–₹40,000/year to disruptions</li>
+        <li>No insurance built for them</li>
+        <li>Traditional claims take 7–30 days</li>
+        <li>Live paycheck-to-paycheck</li>
+      </ul>
+    </div>
+    <div class="about-card">
+      <h3>💡 Our Solution</h3>
+      <ul>
+        <li>Weekly premium: ₹25–₹55</li>
+        <li>Auto-detects disruption via APIs</li>
+        <li>Payout in &lt; 90 seconds</li>
+        <li>Zero claim filing — ever</li>
+        <li>Works on WhatsApp</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sec-lbl">Parametric Triggers</div>
+  <div class="about-card" style="margin-bottom:22px">
+    <table class="trigger-table">
+      <thead><tr><th>Trigger</th><th>Condition</th><th>Data Source</th><th>Payout</th></tr></thead>
+      <tbody>
+        <tr><td>🌧️ Heavy Rain</td><td>&gt; 50mm/hr in zone</td><td>IMD + OpenWeather</td><td>Income × hours / 8</td></tr>
+        <tr><td>🌡️ Heatwave</td><td>&gt; 43°C for 3+ hrs</td><td>IMD Temperature</td><td>Income × 60%</td></tr>
+        <tr><td>🌫️ Pollution</td><td>AQI &gt; 300</td><td>CPCB Official API</td><td>Income × 50%</td></tr>
+        <tr><td>🚫 Curfew</td><td>Govt alert issued</td><td>Govt Alerts API</td><td>Income × hours / 8</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec-lbl">User Journey</div>
+  <div class="about-card" style="margin-bottom:22px">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--accent-dim);border:1px solid rgba(0,240,160,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">1</div>
+        <div><div style="font-size:14px;font-weight:700;margin-bottom:3px">Raju texts "START" to InnoVortex WhatsApp</div><div style="font-size:12px;color:var(--muted)">Bot collects: city, job type, avg daily income in 3 messages</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--accent-dim);border:1px solid rgba(0,240,160,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">2</div>
+        <div><div style="font-size:14px;font-weight:700;margin-bottom:3px">AI calculates risk score in 2 seconds</div><div style="font-size:12px;color:var(--muted)">"Your plan: ₹40/week → covers up to ₹1,600/week"</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--accent-dim);border:1px solid rgba(0,240,160,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--accent);flex-shrink:0">3</div>
+        <div><div style="font-size:14px;font-weight:700;margin-bottom:3px">Raju pays ₹40 via UPI link in WhatsApp</div><div style="font-size:12px;color:var(--muted)">Coverage starts immediately. Zero paperwork.</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--blue-dim);border:1px solid rgba(45,156,255,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--blue);flex-shrink:0">4</div>
+        <div><div style="font-size:14px;font-weight:700;margin-bottom:3px">Heavy rain hits — system auto-detects</div><div style="font-size:12px;color:var(--muted)">IMD + OpenWeather dual-verified. 62mm/hr in Zone 4.</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--blue-dim);border:1px solid rgba(45,156,255,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--blue);flex-shrink:0">5</div>
+        <div><div style="font-size:14px;font-weight:700;margin-bottom:3px">5-layer fraud check completes in 2 seconds</div><div style="font-size:12px;color:var(--muted)">Consensus ✓ · Sensors ✓ · Earnings DNA ✓ · Activity ✓ · Pattern ✓</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <div style="width:28px;height:28px;border-radius:50%;background:rgba(0,240,160,0.2);border:1px solid var(--accent);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">₹</div>
+        <div><div style="font-size:14px;font-weight:700;margin-bottom:3px;color:var(--accent)">₹800 hits Raju's UPI in 47 seconds</div><div style="font-size:12px;color:var(--muted)">Raju never filed anything. He just got paid.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="s-val green">&lt;90s</div><div class="s-lbl">Payout Speed</div></div>
+    <div class="stat"><div class="s-val blue">95%+</div><div class="s-lbl">Fraud Accuracy</div></div>
+    <div class="stat"><div class="s-val orange">70%+</div><div class="s-lbl">Income Protected</div></div>
+    <div class="stat"><div class="s-val gold">&lt;3min</div><div class="s-lbl">Onboarding</div></div>
+  </div>
+
+</div>
+</div>
+
+<script>
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+const canvas=document.getElementById('rain-canvas');
+const ctx=canvas.getContext('2d');
+let drops=[];let raining=false;
+
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
+resizeCanvas();window.addEventListener('resize',resizeCanvas);
+
+function initRain(){
+  drops=[];
+  for(let i=0;i<200;i++){
+    drops.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,
+      len:Math.random()*25+15,speed:Math.random()*6+8,
+      opacity:Math.random()*0.3+0.1,width:Math.random()*1+0.5});
+  }
+}
+initRain();
+
+function drawRain(){
+  if(!raining){requestAnimationFrame(drawRain);return}
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drops.forEach(d=>{
+    ctx.beginPath();
+    ctx.strokeStyle=`rgba(100,180,255,${d.opacity})`;
+    ctx.lineWidth=d.width;
+    ctx.moveTo(d.x,d.y);
+    ctx.lineTo(d.x-2,d.y+d.len);
+    ctx.stroke();
+    d.y+=d.speed;d.x-=1;
+    if(d.y>canvas.height){d.y=-d.len;d.x=Math.random()*canvas.width}
+  });
+  requestAnimationFrame(drawRain);
+}
+drawRain();
+
+function addLog(time,icon,html,delay){
+  setTimeout(()=>{
+    const lb=document.getElementById('logBody');
+    const e=document.createElement('div');
+    e.className='log-entry';e.style.animationDelay='0s';
+    e.innerHTML=`<div class="log-t">${time}</div><div class="log-ic">${icon}</div><div class="log-m">${html}</div>`;
+    lb.appendChild(e);lb.scrollTop=lb.scrollHeight;
+  },delay);
+}
+
+function setProgress(pct,delay){
+  setTimeout(()=>{document.getElementById('prog').style.width=pct+'%'},delay);
+}
+
+let simDone=false;
+function runSimulation(){
+  if(simDone)return;simDone=true;
+  const btn=document.getElementById('simBtn');
+  btn.disabled=true;btn.textContent='⏳ Simulation Running — Watch the log...';
+
+  setTimeout(()=>{raining=true},300);
+  setProgress(10,300);
+
+  setTimeout(()=>{
+    document.getElementById('t-rain').classList.add('fired');
+    document.getElementById('tv-rain').textContent='62 mm/hr · 🚨 THRESHOLD EXCEEDED';
+    document.getElementById('tb-rain').textContent='TRIGGERED';
+  },600);
+
+  setProgress(20,800);
+  addLog('08:01:00','🌧️','<b>IMD ALERT:</b> Heavy rain detected — Zone 4. Rainfall: <span class="hl">62mm/hr</span>. Threshold: 50mm/hr.',900);
+  addLog('08:01:01','📡','<b>OpenWeatherMap</b> confirms: <span class="hl">58mm/hr</span> — Dual API verification <span class="ok">PASSED ✓</span>',1800);
+  setProgress(35,2000);
+
+  setTimeout(()=>{document.getElementById('tv-consensus').textContent='1 / 3 required';document.getElementById('t-consensus').classList.add('fired')},2400);
+  addLog('08:01:03','👤','Worker consensus: <b>1/3</b> — Priya Reddy (1.8km away) stopped moving. GPS + accelerometer confirmed.',2500);
+
+  setTimeout(()=>{document.getElementById('tv-consensus').textContent='2 / 3 required'},3400);
+  addLog('08:01:05','👤','Worker consensus: <b>2/3</b> — Arjun Kumar (1.2km away) triggered. Device sensors: stationary.',3500);
+  setProgress(50,3600);
+
+  setTimeout(()=>{document.getElementById('tv-consensus').textContent='3 / 3 ✅ PASSED';document.getElementById('tb-consensus').textContent='CONFIRMED'},4400);
+  addLog('08:01:07','✅','<b>Consensus PASSED:</b> 3 independent workers in 2km zone confirmed disruption. GPS spoofing <span class="ok">ruled out</span>.',4500);
+  setProgress(62,4600);
+
+  addLog('08:01:09','🧠','<b>Earnings DNA check:</b> Raju rain-day baseline = <span class="hl">₹280/day</span>. Income drop: <span class="ok">NORMAL ✓</span>',5400);
+  addLog('08:01:11','📱','<b>Platform activity:</b> Swiggy app was active 22 min before rain. Worker status: <span class="ok">genuine ✓</span>',6200);
+  setProgress(75,6300);
+
+  addLog('08:01:13','🔒','<b>All 5 fraud layers CLEARED.</b> Fraud score: <span class="hl">0.02</span> (Very low). Claim auto-approved.',7000);
+  addLog('08:01:14','⚡','<b>Claim auto-created:</b> ₹800 (4hr disruption · ₹200/hr). Razorpay UPI payment initiated.',7800);
+  setProgress(88,7900);
+
+  addLog('08:01:47','💸','<b>₹800 CREDITED</b> to Raju\'s UPI — HDFC ****4821. Time elapsed: <span class="hl">47 seconds</span>.',8600);
+  addLog('08:01:48','📱','<b>WhatsApp notification</b> sent to Raju Sharma. Worker alerted.',9200);
+  setProgress(100,9300);
+
+  setTimeout(()=>{
+    document.getElementById('payoutWrap').classList.add('show');
+    btn.textContent='✅ Done — Raju got ₹800 in 47 seconds. Zero claims filed.';
+  },9800);
+}
+
+function calcPremium(){
+  const name=document.getElementById('f-name').value;
+  const city=document.getElementById('f-city').value;
+  const job=document.getElementById('f-job').value;
+  const income=parseInt(document.getElementById('f-income').value)||0;
+
+  if(!city||!job||income<200){document.getElementById('aiResult').classList.remove('show');return}
+
+  const riskMap={high:1.3,med:1.0,low:0.75};
+  const jobMap={delivery:1.2,auto:1.1,daily:1.0,vendor:0.9};
+  const risk=(riskMap[city]||1)*(jobMap[job]||1);
+  const weeklyIncome=income*6;
+  const prem=Math.round(weeklyIncome*0.006*risk/5)*5;
+  const cov=Math.round(prem*35/5)*5;
+  const zones={high:'High Risk 🔴',med:'Medium Risk 🟡',low:'Low Risk 🟢'};
+
+  document.getElementById('r-prem').textContent='₹'+prem+' / week';
+  document.getElementById('r-cov').textContent='₹'+cov+' / week';
+  document.getElementById('r-zone').textContent=zones[city]||'Medium Risk';
+  document.getElementById('r-ratio').textContent=Math.round(cov/prem)+'x return on bad days';
+  document.getElementById('aiResult').classList.add('show');
+}
+
+function enroll(){
+  const name=document.getElementById('f-name').value||'Worker';
+  const res=document.getElementById('aiResult');
+  if(!res.classList.contains('show')){alert('Please fill in all fields first');return}
+  const prem=document.getElementById('r-prem').textContent;
+  alert(`✅ ${name}, you're enrolled!\n\nWeekly premium: ${prem}\nCoverage starts immediately.\n\nYou'll receive a WhatsApp confirmation shortly.\n\nInnoVortex — Stay protected. 🙏`);
+}
+</script>
+</body>
+</html>
